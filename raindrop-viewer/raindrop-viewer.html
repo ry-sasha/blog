@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raindrop.io — Просмотрщик бэкапов</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-hover: #f8fafc;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --primary: #0077ff;
+      --primary-hover: #005ecc;
+      --primary-light: #eff6ff;
+      --tag-bg: #f1f5f9;
+      --tag-text: #475569;
+      --fav-color: #f59e0b;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-hover: #263349;
+        --border: #334155;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-light: rgba(59, 130, 246, 0.15);
+        --tag-bg: #334155;
+        --tag-text: #cbd5e1;
+        --shadow: 0 2px 6px rgba(0,0,0,0.3);
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 18px;
+      white-space: nowrap;
+    }
+
+    .brand svg { color: var(--primary); }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 14px 8px 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-box input:focus { border-color: var(--primary); }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--surface-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    select.control-select {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    aside {
+      width: 260px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 16px 10px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 0 10px 8px;
+      margin-top: 12px;
+    }
+
+    .sidebar-section-title:first-child { margin-top: 0; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 13.5px;
+      cursor: pointer;
+      user-select: none;
+      gap: 8px;
+    }
+
+    .nav-item:hover { background: var(--surface-hover); }
+
+    .nav-item.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-item-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badge {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--bg);
+      padding: 1px 7px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .nav-item.active .badge {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tags-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 4px 10px;
+    }
+
+    .tag-pill {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .tag-pill:hover { border-color: var(--primary); }
+    .tag-pill.active { background: var(--primary); color: #fff; }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .toolbar-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      padding: 60px 20px;
+      text-align: center;
+      max-width: 560px;
+      margin: 60px auto;
+      cursor: pointer;
+    }
+
+    .dropzone:hover { border-color: var(--primary); }
+    .dropzone h2 { font-size: 20px; margin-bottom: 8px; }
+    .dropzone p { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
+
+    .bookmarks-container.grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .bookmarks-container.list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card:hover { border-color: var(--primary); }
+
+    .bookmarks-container.list .card {
+      flex-direction: row;
+      align-items: stretch;
+    }
+
+    .card-cover {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: block;
+    }
+
+    .bookmarks-container.list .card-cover {
+      width: 140px;
+      height: auto;
+      min-height: 90px;
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-title:hover { color: var(--primary); text-decoration: underline; }
+    .fav-star { color: var(--fav-color); flex-shrink: 0; }
+
+    .card-excerpt {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .card-note {
+      font-size: 12.5px;
+      background: var(--primary-light);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border-left: 3px solid var(--primary);
+      word-break: break-word;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .card-tag {
+      font-size: 11px;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .card-tag:hover { background: var(--primary); color: #fff; }
+
+    .card-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    .card-domain {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-decoration: none;
+      color: var(--text-muted);
+    }
+
+    .card-domain:hover { color: var(--primary); }
+
+    .card-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .folder-chip {
+      background: var(--bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .folder-chip:hover { color: var(--primary); }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 24px;
+      padding-bottom: 20px;
+    }
+
+    .drag-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 119, 255, 0.15);
+      border: 3px dashed var(--primary);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary);
+      backdrop-filter: blur(2px);
+      pointer-events: none;
+    }
+
+    @media (max-width: 768px) {
+      .workspace { flex-direction: column; }
+      aside {
+        width: 100%;
+        max-height: 180px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .bookmarks-container.list .card-cover { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="drag-overlay" id="dragOverlay">
+  Отпустите файл выгрузки Raindrop (.csv / .html / .txt)
+</div>
+
+<header>
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+    </svg>
+    <span>Raindrop Viewer</span>
+  </div>
+
+  <div class="search-box">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input type="text" id="searchInput" placeholder="Поиск по заголовку, ссылке, описанию, заметкам и тегам...">
+  </div>
+
+  <div class="controls">
+    <select id="sortSelect" class="control-select" title="Сортировка">
+      <option value="newest">Сначала новые</option>
+      <option value="oldest">Сначала старые</option>
+      <option value="title">По алфавиту (А–Я)</option>
+    </select>
+
+    <button class="btn" id="viewToggleBtn" title="Переключить вид">
+      <span id="viewToggleLabel">Список</span>
+    </button>
+
+    <button class="btn" id="exportBtn" style="display: none;" title="Экспортировать текущую выборку">
+      Экспорт HTML
+    </button>
+
+    <label class="btn btn-primary" for="fileInput">
+      Загрузить файл
+    </label>
+    <input type="file" id="fileInput" accept=".csv,.html,.htm,.txt" hidden>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside id="sidebar" style="display: none;">
+    <div class="sidebar-section-title">Коллекции</div>
+    <div id="foldersList"></div>
+
+    <div id="tagsSection" style="display: none;">
+      <div class="sidebar-section-title">Теги</div>
+      <div class="tags-cloud" id="tagsCloud"></div>
+    </div>
+  </aside>
+
+  <main id="mainArea">
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+      <h2>Перетащите файл бэкапа сюда</h2>
+      <p>
+        Положите рядом <b>backup.csv</b> для автоматической загрузки или выберите файл <b>.csv</b>, <b>.html</b>, <b>.txt</b> вручную.<br>
+        Все данные обрабатываются локально в вашем браузере.
+      </p>
+      <span class="btn btn-primary">Выбрать файл бэкапа</span>
+    </div>
+
+    <div id="contentArea" style="display: none;">
+      <div class="toolbar-info">
+        <span id="statusText">Показано: 0</span>
+        <span id="activeFilters"></span>
+      </div>
+      <div class="bookmarks-container grid" id="bookmarksContainer"></div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+let allBookmarks = [];
+let filteredBookmarks = [];
+let selectedFolder = '__ALL__';
+let selectedTag = null;
+let searchQuery = '';
+let sortBy = 'newest';
+let viewMode = 'grid';
+let currentPage = 1;
+const PAGE_SIZE = 60;
+
+const fileInput = document.getElementById('fileInput');
+const dropzone = document.getElementById('dropzone');
+const dragOverlay = document.getElementById('dragOverlay');
+const sidebar = document.getElementById('sidebar');
+const contentArea = document.getElementById('contentArea');
+const bookmarksContainer = document.getElementById('bookmarksContainer');
+const foldersList = document.getElementById('foldersList');
+const tagsSection = document.getElementById('tagsSection');
+const tagsCloud = document.getElementById('tagsCloud');
+const searchInput = document.getElementById('searchInput');
+const sortSelect = document.getElementById('sortSelect');
+const viewToggleBtn = document.getElementById('viewToggleBtn');
+const viewToggleLabel = document.getElementById('viewToggleLabel');
+const statusText = document.getElementById('statusText');
+const activeFilters = document.getElementById('activeFilters');
+const pagination = document.getElementById('pagination');
+const exportBtn = document.getElementById('exportBtn');
+
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+window.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dragOverlay.style.display = 'flex';
+});
+
+window.addEventListener('dragleave', (e) => {
+  if (e.relatedTarget === null) dragOverlay.style.display = 'none';
+});
+
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dragOverlay.style.display = 'none';
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+function loadRawContent(text, fileName, silent = false) {
+  const ext = fileName.split('.').pop().toLowerCase();
+  let parsed = [];
+
+  if (ext === 'html' || ext === 'htm' || text.trim().startsWith('<!DOCTYPE NETSCAPE')) {
+    parsed = parseNetscapeHTML(text);
+  } else if (ext === 'txt' && !text.includes(',')) {
+    parsed = parseTXT(text);
+  } else {
+    parsed = parseCSV(text);
+  }
+
+  if (!parsed.length) {
+    if (!silent) alert('Не удалось найти закладки в файле. Проверьте формат выгрузки.');
+    return false;
+  }
+
+  allBookmarks = parsed;
+  selectedFolder = '__ALL__';
+  selectedTag = null;
+  currentPage = 1;
+  dropzone.style.display = 'none';
+  sidebar.style.display = 'flex';
+  contentArea.style.display = 'block';
+  exportBtn.style.display = 'inline-flex';
+
+  buildSidebar();
+  applyFilters();
+  return true;
+}
+
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    loadRawContent(event.target.result, file.name, false);
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+async function tryAutoLoadBackup() {
+  try {
+    const response = await fetch('./backup.csv', { cache: 'no-store' });
+    if (!response.ok) return;
+    const text = await response.text();
+    loadRawContent(text, 'backup.csv', true);
+  } catch (e) {
+    // Если файл отсутствует или браузер блокирует локальный fetch по file://,
+    // оставляем экран с просьбой перетащить файл.
+  }
+}
+
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = [];
+  let row = [];
+  let val = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        val += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        val += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(val);
+        val = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(val);
+        rows.push(row);
+        row = [];
+        val = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(val);
+        rows.push(row);
+        row = [];
+        val = '';
+      } else {
+        val += ch;
+      }
+    }
+  }
+  if (val.length > 0 || row.length > 0) {
+    row.push(val);
+    rows.push(row);
+  }
+
+  if (rows.length < 2) return [];
+
+  const headers = rows[0].map(h => h.trim().toLowerCase());
+  const idx = {
+    id: headers.indexOf('id'),
+    title: headers.indexOf('title'),
+    note: headers.indexOf('note'),
+    excerpt: headers.indexOf('excerpt'),
+    url: headers.indexOf('url'),
+    folder: headers.indexOf('folder'),
+    tags: headers.indexOf('tags'),
+    created: headers.indexOf('created'),
+    cover: headers.indexOf('cover'),
+    favorite: headers.indexOf('favorite')
+  };
+
+  const items = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || r.length === 0 || (r.length === 1 && !r[0].trim())) continue;
+
+    const url = (idx.url >= 0 ? r[idx.url] : r[0]) || '';
+    if (!url.trim()) continue;
+
+    const rawTags = idx.tags >= 0 && r[idx.tags] ? r[idx.tags] : '';
+    const tags = rawTags.split(',').map(t => t.trim()).filter(Boolean);
+
+    const createdStr = idx.created >= 0 ? r[idx.created] : '';
+    const timestamp = createdStr ? Date.parse(createdStr) || 0 : 0;
+
+    items.push({
+      id: idx.id >= 0 ? r[idx.id] : i,
+      title: (idx.title >= 0 && r[idx.title] ? r[idx.title].trim() : '') || url.trim(),
+      note: idx.note >= 0 && r[idx.note] ? r[idx.note].trim() : '',
+      excerpt: idx.excerpt >= 0 && r[idx.excerpt] ? r[idx.excerpt].trim() : '',
+      url: url.trim(),
+      folder: (idx.folder >= 0 && r[idx.folder] ? r[idx.folder].trim() : '') || 'Без папки',
+      tags,
+      created: createdStr,
+      timestamp,
+      cover: idx.cover >= 0 && r[idx.cover] ? r[idx.cover].trim() : '',
+      favorite: idx.favorite >= 0 && r[idx.favorite] ? r[idx.favorite].trim().toLowerCase() === 'true' : false
+    });
+  }
+  return items;
+}
+
+function parseNetscapeHTML(htmlText) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(htmlText, 'text/html');
+  const items = [];
+
+  function walk(node, path) {
+    const children = Array.from(node.children);
+    for (let i = 0; i < children.length; i++) {
+      const el = children[i];
+      if (el.tagName === 'DT') {
+        const h3 = el.querySelector(':scope > H3');
+        const a = el.querySelector(':scope > A');
+        const subDl = el.querySelector(':scope > DL');
+
+        if (h3) {
+          const folderName = h3.textContent.trim();
+          const nextPath = path ? `${path}/${folderName}` : folderName;
+          if (subDl) walk(subDl, nextPath);
+          else if (children[i + 1] && children[i + 1].tagName === 'DL') walk(children[i + 1], nextPath);
+        } else if (a) {
+          const url = a.getAttribute('HREF') || '';
+          const addDate = a.getAttribute('ADD_DATE');
+          const tagsAttr = a.getAttribute('TAGS') || '';
+          const coverAttr = a.getAttribute('COVER') || '';
+          const nextEl = children[i + 1];
+          const excerpt = (nextEl && nextEl.tagName === 'DD') ? nextEl.textContent.trim() : '';
+
+          items.push({
+            id: items.length + 1,
+            title: a.textContent.trim() || url,
+            note: '',
+            excerpt,
+            url,
+            folder: path || 'Без папки',
+            tags: tagsAttr.split(',').map(t => t.trim()).filter(Boolean),
+            created: addDate ? new Date(parseInt(addDate, 10) * 1000).toISOString() : '',
+            timestamp: addDate ? parseInt(addDate, 10) * 1000 : 0,
+            cover: coverAttr,
+            favorite: a.getAttribute('IMPORTANT') === 'true'
+          });
+        }
+      } else if (el.tagName === 'DL') {
+        walk(el, path);
+      }
+    }
+  }
+
+  const rootDl = doc.querySelector('DL');
+  if (rootDl) walk(rootDl, '');
+  return items;
+}
+
+function parseTXT(text) {
+  return text.split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => /^https?:\/\//i.test(line))
+    .map((url, idx) => ({
+      id: idx + 1,
+      title: url,
+      note: '',
+      excerpt: '',
+      url,
+      folder: 'Импорт TXT',
+      tags: [],
+      created: '',
+      timestamp: 0,
+      cover: '',
+      favorite: false
+    }));
+}
+
+function buildSidebar() {
+  const folderCounts = new Map();
+  const tagCounts = new Map();
+  let favCount = 0;
+
+  allBookmarks.forEach(b => {
+    folderCounts.set(b.folder, (folderCounts.get(b.folder) || 0) + 1);
+    if (b.favorite) favCount++;
+    b.tags.forEach(t => tagCounts.set(t, (tagCounts.get(t) || 0) + 1));
+  });
+
+  foldersList.innerHTML = '';
+  foldersList.appendChild(createNavItem('Все закладки', allBookmarks.length, '__ALL__'));
+  if (favCount > 0) foldersList.appendChild(createNavItem('★ Избранное', favCount, '__FAV__'));
+
+  Array.from(folderCounts.entries())
+    .sort((a, b) => a[0].localeCompare(b[0], 'ru'))
+    .forEach(([folder, count]) => foldersList.appendChild(createNavItem(folder, count, folder)));
+
+  if (tagCounts.size > 0) {
+    tagsSection.style.display = 'block';
+    tagsCloud.innerHTML = '';
+    Array.from(tagCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([tag, count]) => {
+        const el = document.createElement('span');
+        el.className = 'tag-pill' + (selectedTag === tag ? ' active' : '');
+        el.textContent = `#${tag} (${count})`;
+        el.onclick = () => {
+          selectedTag = selectedTag === tag ? null : tag;
+          currentPage = 1;
+          updateSidebarActive();
+          applyFilters();
+        };
+        tagsCloud.appendChild(el);
+      });
+  } else {
+    tagsSection.style.display = 'none';
+  }
+}
+
+function createNavItem(label, count, key) {
+  const div = document.createElement('div');
+  div.className = 'nav-item' + (selectedFolder === key ? ' active' : '');
+  div.dataset.key = key;
+  div.innerHTML = `<span class="nav-item-label" title="${escapeHtml(label)}">${escapeHtml(label)}</span><span class="badge">${count}</span>`;
+  div.onclick = () => {
+    selectedFolder = key;
+    currentPage = 1;
+    updateSidebarActive();
+    applyFilters();
+  };
+  return div;
+}
+
+function updateSidebarActive() {
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.key === selectedFolder);
+  });
+  document.querySelectorAll('.tag-pill').forEach(el => {
+    const tag = el.textContent.replace(/^#/, '').replace(/\s\(\d+\)$/, '');
+    el.classList.toggle('active', tag === selectedTag);
+  });
+}
+
+function applyFilters() {
+  const q = searchQuery.toLowerCase().trim();
+
+  filteredBookmarks = allBookmarks.filter(b => {
+    if (selectedFolder === '__FAV__' && !b.favorite) return false;
+    if (selectedFolder !== '__ALL__' && selectedFolder !== '__FAV__' && b.folder !== selectedFolder) return false;
+    if (selectedTag && !b.tags.includes(selectedTag)) return false;
+
+    if (q) {
+      const hay = `${b.title} ${b.url} ${b.excerpt} ${b.note} ${b.folder} ${b.tags.join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  filteredBookmarks.sort((a, b) => {
+    if (sortBy === 'newest') return b.timestamp - a.timestamp;
+    if (sortBy === 'oldest') return a.timestamp - b.timestamp;
+    if (sortBy === 'title') return a.title.localeCompare(b.title, 'ru');
+    return 0;
+  });
+
+  renderBookmarks();
+}
+
+function renderBookmarks() {
+  const total = filteredBookmarks.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const slice = filteredBookmarks.slice(start, start + PAGE_SIZE);
+
+  statusText.textContent = `Найдено закладок: ${total} из ${allBookmarks.length}`;
+
+  const filterBadges = [];
+  if (selectedFolder !== '__ALL__') {
+    filterBadges.push(`Папка: ${selectedFolder === '__FAV__' ? 'Избранное' : selectedFolder}`);
+  }
+  if (selectedTag) filterBadges.push(`Тег: #${selectedTag}`);
+  activeFilters.textContent = filterBadges.join(' • ');
+
+  bookmarksContainer.className = `bookmarks-container ${viewMode}`;
+  bookmarksContainer.innerHTML = '';
+
+  slice.forEach(b => {
+    const card = document.createElement('article');
+    card.className = 'card';
+
+    let domain = '';
+    try { domain = new URL(b.url).hostname.replace(/^www\./, ''); } catch (e) { domain = b.url; }
+
+    const coverHtml = b.cover
+      ? `<img class="card-cover" src="${escapeHtml(b.cover)}" loading="lazy" onerror="this.style.display='none'" alt="">`
+      : '';
+
+    const tagsHtml = b.tags.length
+      ? `<div class="card-tags">${b.tags.map(t => `<span class="card-tag" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</span>`).join('')}</div>`
+      : '';
+
+    const dateStr = b.timestamp
+      ? new Date(b.timestamp).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      : '';
+
+    card.innerHTML = `
+      ${coverHtml}
+      <div class="card-body">
+        <div class="card-title-row">
+          <a class="card-title" href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.title)}</a>
+          ${b.favorite ? '<span class="fav-star" title="Избранное">★</span>' : ''}
+        </div>
+        ${b.excerpt ? `<div class="card-excerpt">${escapeHtml(b.excerpt)}</div>` : ''}
+        ${b.note ? `<div class="card-note">${escapeHtml(b.note)}</div>` : ''}
+        ${tagsHtml}
+        <div class="card-footer">
+          <a class="card-domain" href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(b.url)}">
+            <span>🔗 ${escapeHtml(domain)}</span>
+          </a>
+          <div class="card-meta-right">
+            <span class="folder-chip" title="Открыть коллекцию: ${escapeHtml(b.folder)}" data-folder="${escapeHtml(b.folder)}">${escapeHtml(b.folder)}</span>
+            ${dateStr ? `<span>${dateStr}</span>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+
+    card.querySelectorAll('.card-tag').forEach(tagEl => {
+      tagEl.onclick = () => {
+        selectedTag = tagEl.dataset.tag;
+        currentPage = 1;
+        updateSidebarActive();
+        applyFilters();
+      };
+    });
+
+    const folderChip = card.querySelector('.folder-chip');
+    if (folderChip) {
+      folderChip.onclick = () => {
+        selectedFolder = folderChip.dataset.folder;
+        currentPage = 1;
+        updateSidebarActive();
+        applyFilters();
+      };
+    }
+
+    bookmarksContainer.appendChild(card);
+  });
+
+  renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+  pagination.innerHTML = '';
+  if (totalPages <= 1) return;
+
+  const prevBtn = document.createElement('button');
+  prevBtn.className = 'btn';
+  prevBtn.textContent = '← Назад';
+  prevBtn.disabled = currentPage === 1;
+  prevBtn.onclick = () => { currentPage--; renderBookmarks(); document.getElementById('mainArea').scrollTop = 0; };
+
+  const info = document.createElement('span');
+  info.style.fontSize = '13px';
+  info.style.color = 'var(--text-muted)';
+  info.textContent = `Страница ${currentPage} из ${totalPages}`;
+
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'btn';
+  nextBtn.textContent = 'Вперёд →';
+  nextBtn.disabled = currentPage === totalPages;
+  nextBtn.onclick = () => { currentPage++; renderBookmarks(); document.getElementById('mainArea').scrollTop = 0; };
+
+  pagination.append(prevBtn, info, nextBtn);
+}
+
+searchInput.addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  currentPage = 1;
+  applyFilters();
+});
+
+sortSelect.addEventListener('change', (e) => {
+  sortBy = e.target.value;
+  applyFilters();
+});
+
+viewToggleBtn.addEventListener('click', () => {
+  viewMode = viewMode === 'grid' ? 'list' : 'grid';
+  viewToggleLabel.textContent = viewMode === 'grid' ? 'Список' : 'Сетка';
+  renderBookmarks();
+});
+
+exportBtn.addEventListener('click', () => {
+  const lines = [
+    '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+    '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+    '<TITLE>Bookmarks</TITLE>',
+    '<H1>Bookmarks</H1>',
+    '<DL><p>'
+  ];
+  filteredBookmarks.forEach(b => {
+    const ts = b.timestamp ? Math.floor(b.timestamp / 1000) : '';
+    const tags = b.tags.length ? ` TAGS="${escapeHtml(b.tags.join(','))}"` : '';
+    lines.push(`    <DT><A HREF="${escapeHtml(b.url)}" ADD_DATE="${ts}"${tags}>${escapeHtml(b.title)}</A>`);
+    if (b.excerpt) lines.push(`    <DD>${escapeHtml(b.excerpt)}`);
+  });
+  lines.push('</DL><p>');
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'raindrop-filtered-export.html';
+  a.click();
+});
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+tryAutoLoadBackup();
+</script>
+</body>
+</html>
